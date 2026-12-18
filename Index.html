@@ -1582,6 +1582,16 @@
     // KONFIGURASI APLIKASI — otomatis non-preview jika config.js GAS_API_URL aktif
     const IS_PREVIEW = !isGasApiMode();
 
+    // Hapus titik berlebih di akhir deskripsi TP agar saat di-import ke e-Rapor SD tidak menjadi akhiran ganda (..)
+    function sanitizeERaporTPDesc(desc) {
+      return String(desc || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\.+$/, '')
+        .trim()
+        .substring(0, 100);
+    }
+
     function updateAppModeLabel(state, message) {
       const el = document.getElementById('app-mode-label');
       if (!el) return;
@@ -3606,7 +3616,7 @@
       }
 
       container.innerHTML = items.map(b => {
-        const isUsed = list.some(t => t.deskripsi.trim().toLowerCase() === b.deskripsi.trim().toLowerCase());
+        const isUsed = list.some(t => sanitizeERaporTPDesc(t.deskripsi).toLowerCase() === sanitizeERaporTPDesc(b.deskripsi).toLowerCase());
         const semLabel = String(b.semester) === '1' ? 'Ganjil' : 'Genap';
         return `
           <button type="button" onclick="applyBankTPToRow('${b.id}')"
@@ -3643,14 +3653,14 @@
           fase: String(b.fase || document.getElementById('tp-input-fase').value || 'C'),
           semester: String(b.semester || document.getElementById('tp-input-semester').value || '1'),
           kodeTP: b.kodeTP || `TP.${pickerTargetRowIdx + 1}`,
-          deskripsi: String(b.deskripsi || '').substring(0, 100)
+          deskripsi: sanitizeERaporTPDesc(b.deskripsi)
         };
         appState.tp.push(item);
       } else {
         item.fase = String(b.fase || item.fase);
         item.semester = String(b.semester || item.semester);
         item.kodeTP = b.kodeTP || item.kodeTP;
-        item.deskripsi = String(b.deskripsi || '').substring(0, 100);
+        item.deskripsi = sanitizeERaporTPDesc(b.deskripsi);
       }
 
       closeTPCellPicker();
@@ -3694,7 +3704,7 @@
             const row = rows[r];
             const id = String(row[colId] || '').trim();
             const mapelAsli = String(row[colMapel] || '').trim();
-            const desc = String(row[colDesc] || '').trim().substring(0, 100);
+            const desc = sanitizeERaporTPDesc(row[colDesc]);
             const kodeMapel = mapCsvMapelToKode(mapelAsli);
             if (!id.startsWith('TP-') && !desc) continue;
             if (!kodeMapel || !desc) continue;
@@ -3834,11 +3844,11 @@
           fase: defaultFase,
           semester: defaultSem,
           kodeTP: `TP.${rowIdx + 1}`,
-          deskripsi: String(value).trim().substring(0, 100)
+          deskripsi: sanitizeERaporTPDesc(value)
         };
         appState.tp.push(item);
       } else {
-        item[field] = field === 'deskripsi' ? String(value).trim().substring(0, 100) : value;
+        item[field] = field === 'deskripsi' ? sanitizeERaporTPDesc(value) : value;
       }
 
       document.getElementById('tp-count-label').textContent = getTPListForMapelAndTingkat(kodeMapel, defaultTingkat).length;
@@ -3853,7 +3863,7 @@
       const semester = document.getElementById('tp-input-semester').value;
       const existingCount = appState.tp.filter(t => t.kodeMapel === kodeMapel).length;
       const kodeTP = document.getElementById('tp-new-kode').value.trim() || `TP.${existingCount + 1}`;
-      const deskripsi = document.getElementById('tp-new-desc').value.trim();
+      const deskripsi = sanitizeERaporTPDesc(document.getElementById('tp-new-desc').value);
 
       if (!deskripsi) {
         showToast('Deskripsi Tujuan Pembelajaran wajib diisi!', 'warning');
@@ -3867,7 +3877,7 @@
         fase,
         semester,
         kodeTP,
-        deskripsi: deskripsi.substring(0, 100)
+        deskripsi
       });
 
       document.getElementById('tp-new-kode').value = '';
@@ -4380,7 +4390,7 @@
             Number(t.tingkat) || '',
             String(t.fase || '').toUpperCase(),
             Number(t.semester) || '',
-            String(t.deskripsi || '').substring(0, 100)
+            sanitizeERaporTPDesc(t.deskripsi)
           ]);
         });
 
@@ -5936,7 +5946,7 @@
               break;
             }
             const tpUuid = String(row3[c] || '').trim();
-            const tpDesc = String(row4[c] || '').trim();
+            const tpDesc = sanitizeERaporTPDesc(row4[c]);
             if (tpUuid || tpDesc || codeCell) {
               tpHeaders.push({
                 id: tpUuid || `tp-${targetKodeMapel}-${c - 6}`,
@@ -6021,7 +6031,7 @@
                 tpHeaders.forEach((th, idx) => {
                   if (rec.statusTP[th.id]) return;
                   const byMatch = oldTps.find(o =>
-                    String(o.deskripsi || '').trim().toLowerCase() === String(th.deskripsi || '').trim().toLowerCase() ||
+                    sanitizeERaporTPDesc(o.deskripsi).toLowerCase() === sanitizeERaporTPDesc(th.deskripsi).toLowerCase() ||
                     String(o.kodeTP || '').trim() === String(th.kodeTP || '').trim()
                   ) || oldTps[idx];
                   if (byMatch && rec.statusTP[byMatch.id]) {
@@ -6042,7 +6052,7 @@
                 fase: fase,
                 semester: String(sem),
                 kodeTP: th.kodeTP,
-                deskripsi: String(th.deskripsi || '').substring(0, 100)
+                deskripsi: sanitizeERaporTPDesc(th.deskripsi)
               });
             });
           }
@@ -6110,7 +6120,7 @@
           'VALIDASI', '', ''
         ]);
         const row3 = padRow(['', '', '', '', '', '', '', ...tpList.map(t => String(t.id || '')), '', '', '']);
-        const row4 = padRow(['', '', '', '', '', '', '', ...tpList.map(t => String(t.deskripsi || '')), '', '', '']);
+        const row4 = padRow(['', '', '', '', '', '', '', ...tpList.map(t => sanitizeERaporTPDesc(t.deskripsi)), '', '', '']);
         const row5 = padRow(['', '', '', '', '', '', '', ...tpList.map(t => String(t.kodeTP || '')), 'TR', 'OP', 'NILAI']);
 
         const rows = [row0, row1, row2, row3, row4, row5];
@@ -6154,7 +6164,7 @@
         rows.push(padRow([]));
         rows.push(padRow(['KETERANGAN :']));
         tpList.forEach(t => {
-          rows.push(padRow([` > ${t.kodeTP} : ${t.deskripsi}`]));
+          rows.push(padRow([` > ${t.kodeTP} : ${sanitizeERaporTPDesc(t.deskripsi)}`]));
         });
         rows.push(padRow(['Catatan Validasi:']));
         rows.push(padRow([' > Jika Nilai Rapor Siswa kurang dari 100, silahkah dipilih Tujuan Pembelajaran mana saja yang masih perlu peningkatan (minimal 1)']));
